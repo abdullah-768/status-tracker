@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Users collection
+    // - Anyone authenticated can read any user profile
+    // - Users can only write to their own profile
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
+      allow delete: if false;
+    }
+
+    // Weekly status collection
+    // - Anyone authenticated can read any status
+    // - Users can create their own status (userId must match)
+    // - Users can update their own status (existing userId must match)
+    // - No deletion allowed
+    match /weekly_status/{docId} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+
+      allow update: if request.auth != null
+        && resource.data.userId == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    // Projects collection
+    // - Anyone authenticated can read projects
+    // - Anyone authenticated can create new projects
+    // - No updates or deletes (immutable once created)
+    match /projects/{projectId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update, delete: if false;
+    }
+
+    // App settings collection
+    // - Anyone authenticated can read settings
+    // - No writes allowed (admin-only via console)
+    match /settings/{doc} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}
